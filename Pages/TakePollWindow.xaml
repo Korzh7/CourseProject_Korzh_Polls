@@ -1,0 +1,59 @@
+<Window x:Class="UP01_Korzh_Polls.Pages.TakePollWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Прохождение опроса" 
+        Height="520" Width="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BackgroundColor}"
+        ResizeMode="NoResize">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceColor}" 
+                BorderBrush="{DynamicResource BorderBrushColor}" 
+                BorderThickness="1" CornerRadius="8" Padding="15" Margin="0,0,0,15">
+            <StackPanel>
+                <TextBlock x:Name="TxtPollTitle" 
+                           Text="Название опроса" 
+                           FontSize="18" FontWeight="Bold" 
+                           Foreground="{DynamicResource PrimaryDarkColor}" 
+                           TextWrapping="Wrap"/>
+                <TextBlock x:Name="TxtPollDescription" 
+                           Text="Описание опроса..." 
+                           FontSize="13" 
+                           Foreground="{DynamicResource MutedTextColor}" 
+                           Margin="0,6,0,0" 
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,15">
+            <StackPanel x:Name="QuestionsContainer" Margin="0,0,10,0"/>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="1" Content="Отмена" 
+                    Width="110" Height="36" Margin="0,0,10,0"
+                    Background="{DynamicResource SurfaceColor}"
+                    Foreground="{DynamicResource TextColor}"
+                    Click="BtnCancel_Click"/>
+
+            <Button Grid.Column="2" Content="Отправить ответы" 
+                    Width="170" Height="36"
+                    Background="{DynamicResource PrimaryColor}" 
+                    Foreground="White" FontWeight="Bold"
+                    Click="BtnSubmit_Click"/>
+        </Grid>
+    </Grid>
+</Window>

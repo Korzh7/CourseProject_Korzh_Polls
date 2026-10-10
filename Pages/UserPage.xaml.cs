@@ -64,18 +64,8 @@ public partial class UserPage : Page
                 return;
             }
 
-            // Фиксируем участие пользователя в опросе
-            var response = new Response
-            {
-                PollId = selectedPoll.Id,
-                UserId = userId,
-                CreatedAt = DateTime.Now
-            };
-
-            db.Responses.Add(response);
-            db.SaveChanges();
-
-            MessageBox.Show($"Спасибо! Ваш голос в опросе «{selectedPoll.Title}» успешно учтён и зафиксирован в системе.", "Голос принят", MessageBoxButton.OK, MessageBoxImage.Information);
+            var pollWindow = new TakePollWindow(selectedPoll.Id, userId);
+            pollWindow.ShowDialog();
         }
         catch (Exception ex)
         {

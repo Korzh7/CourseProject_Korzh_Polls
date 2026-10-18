@@ -44,7 +44,7 @@ public partial class AddPollPage : Page
         else
         {
             _currentPoll.CreatedAt = DateTime.Now;
-            _currentPoll.Status = "Активен";
+            CBStatus.Text = "Активен";
         }
 
         DataContext = _currentPoll;
@@ -81,9 +81,11 @@ public partial class AddPollPage : Page
         {
             using var db = new PollsDbContext();
 
-            _currentPoll.UserId = (int)CBUser.SelectedValue;
-            _currentPoll.CategoryId = (int)CBCategory.SelectedValue;
-            _currentPoll.Status = ((ComboBoxItem)CBStatus.SelectedItem)?.Content?.ToString() ?? "Активен";
+            _currentPoll.UserId = CBUser.SelectedValue is int uid ? uid : 1;
+            _currentPoll.CategoryId = CBCategory.SelectedValue is int cid ? cid : 1;
+            string statusName = ((ComboBoxItem)CBStatus.SelectedItem)?.Content?.ToString() ?? "Активен";
+            int statusId = db.PollStatuses.FirstOrDefault(s => s.StatusName == statusName)?.Id ?? 2;
+            _currentPoll.StatusId = statusId;
             _currentPoll.IsAnonymous = ChbAnonymous.IsChecked == true;
 
             if (_currentPoll.Id == 0)
@@ -100,7 +102,7 @@ public partial class AddPollPage : Page
                     existing.Description = _currentPoll.Description;
                     existing.UserId = _currentPoll.UserId;
                     existing.CategoryId = _currentPoll.CategoryId;
-                    existing.Status = _currentPoll.Status;
+                    existing.StatusId = statusId;
                     existing.IsAnonymous = _currentPoll.IsAnonymous;
                 }
             }

@@ -21,14 +21,16 @@
                     <Image Source="/res/app_logo.png" Stretch="Uniform" ToolTip="Логотип платформы"/>
                 </Border>
 
-                <TextBlock Text="ПАНЕЛЬ АДМИНИСТРАТОРА" 
+                <TextBlock x:Name="TxtAdminTitle"
+                           Text="ПАНЕЛЬ АДМИНИСТРАТОРА" 
                            FontSize="20" 
                            FontWeight="Bold" 
                            HorizontalAlignment="Center" 
                            Margin="0,0,0,8"
                            Foreground="{DynamicResource PrimaryDarkColor}"/>
 
-                <TextBlock Text="Управление сущностями базы данных и аналитика платформы" 
+                <TextBlock x:Name="TxtAdminSubtitle"
+                           Text="Управление сущностями базы данных и аналитика платформы" 
                            FontSize="12" 
                            HorizontalAlignment="Center" 
                            Margin="0,0,0,30"
@@ -72,6 +74,13 @@
                             Height="48" Margin="8"
                             Click="BtnTab4_Click"/>
                 </Grid>
+
+                <Button x:Name="BtnSecurity"
+                        Content="Отчёт за период, аудит и администрирование БД"
+                        ToolTip="Отчёт за период (ХП), журнал аудита безопасности и резервное копирование БД"
+                        Height="40"
+                        Margin="8,0,8,10"
+                        Click="BtnSecurity_Click"/>
 
                 <Button Content="Режим просмотра каталога (как пользователь)"
                         ToolTip="Перейти к списку пользователей с фильтрацией"

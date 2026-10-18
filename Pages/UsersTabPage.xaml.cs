@@ -31,7 +31,11 @@ public partial class UsersTabPage : Page
         try
         {
             using var db = new PollsDbContext();
-            DataGridUser.ItemsSource = db.UserAccounts.AsNoTracking().ToList();
+            DataGridUser.ItemsSource = db.UserAccounts
+                .Include(u => u.RoleNavigation)
+                .Include(u => u.Group)
+                .AsNoTracking()
+                .ToList();
         }
         catch (Exception ex)
         {

@@ -65,8 +65,6 @@ public partial class AddUserPage : Page
         string role = cmbRole.Text;
         if (string.IsNullOrWhiteSpace(role))
             errors.AppendLine("Выберите роль!");
-        else
-            _currentUser.Role = role;
 
         if (string.IsNullOrWhiteSpace(_currentUser.FullName))
             errors.AppendLine("Укажите ФИО!");
@@ -80,10 +78,14 @@ public partial class AddUserPage : Page
         try
         {
             using var db = new PollsDbContext();
+            int roleId = db.Roles.FirstOrDefault(r => r.RoleName == role)?.Id ?? 3;
+            _currentUser.RoleId = roleId;
 
             if (_currentUser.Id == 0)
             {
                 _currentUser.PasswordHash = SecurityHelper.GetHash(TBPass.Text.Trim());
+                _currentUser.IsActive = true;
+                _currentUser.CreatedAt = DateTime.Now;
                 db.UserAccounts.Add(_currentUser);
             }
             else
@@ -93,7 +95,7 @@ public partial class AddUserPage : Page
                 {
                     existing.Login = _currentUser.Login;
                     existing.FullName = _currentUser.FullName;
-                    existing.Role = _currentUser.Role;
+                    existing.RoleId = roleId;
                     existing.Email = _currentUser.Email;
                     existing.Phone = _currentUser.Phone;
                     existing.Photo = _currentUser.Photo;

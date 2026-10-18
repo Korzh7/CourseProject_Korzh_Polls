@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,14 +14,37 @@ namespace UP01_Korzh_Polls.Pages;
 /// </summary>
 public partial class PollTabPage : Page
 {
+    private List<Poll> _allPolls = new();
+
     /// <summary>
     /// Конструктор страницы управления опросами
     /// </summary>
     public PollTabPage()
     {
         InitializeComponent();
+        LoadFilters();
         LoadData();
         this.IsVisibleChanged += Page_IsVisibleChanged;
+    }
+
+    private void LoadFilters()
+    {
+        try
+        {
+            using var db = new PollsDbContext();
+            var categories = new List<string> { "Все категории" };
+            categories.AddRange(db.Categories.AsNoTracking().OrderBy(c => c.CategoryName).Select(c => c.CategoryName));
+            CbFilterCategory.ItemsSource = categories;
+            CbFilterCategory.SelectedIndex = 0;
+
+            var statuses = new List<string> { "Все статусы" };
+            statuses.AddRange(db.PollStatuses.AsNoTracking().OrderBy(s => s.Id).Select(s => s.StatusName));
+            CbFilterStatus.ItemsSource = statuses;
+            CbFilterStatus.SelectedIndex = 0;
+        }
+        catch
+        {
+        }
     }
 
     /// <summary>
@@ -31,16 +55,66 @@ public partial class PollTabPage : Page
         try
         {
             using var db = new PollsDbContext();
-            DataGridPoll.ItemsSource = db.Polls
+            _allPolls = db.Polls
                 .Include(p => p.User)
                 .Include(p => p.Category)
+                .Include(p => p.StatusNavigation)
                 .AsNoTracking()
                 .ToList();
+            ApplyPollFilters();
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Ошибка при загрузке опросов: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void ApplyPollFilters()
+    {
+        if (!IsInitialized) return;
+
+        IEnumerable<Poll> query = _allPolls;
+
+        string search = TbSearchPoll.Text?.Trim().ToLower() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(p =>
+                p.Title.ToLower().Contains(search) ||
+                (p.User?.FullName.ToLower().Contains(search) ?? false));
+        }
+
+        if (CbFilterCategory.SelectedItem is string cat && cat != "Все категории")
+        {
+            query = query.Where(p => p.Category?.CategoryName == cat);
+        }
+
+        if (CbFilterStatus.SelectedItem is string st && st != "Все статусы")
+        {
+            query = query.Where(p => p.Status == st);
+        }
+
+        query = CbSortPoll.SelectedIndex switch
+        {
+            1 => query.OrderBy(p => p.CreatedAt),
+            2 => query.OrderBy(p => p.Title),
+            _ => query.OrderByDescending(p => p.CreatedAt)
+        };
+
+        DataGridPoll.ItemsSource = query.ToList();
+    }
+
+    private void PollFilter_Changed(object sender, EventArgs e)
+    {
+        ApplyPollFilters();
+    }
+
+    private void BtnResetPollFilter_Click(object sender, RoutedEventArgs e)
+    {
+        TbSearchPoll.Clear();
+        CbFilterCategory.SelectedIndex = 0;
+        CbFilterStatus.SelectedIndex = 0;
+        CbSortPoll.SelectedIndex = 0;
+        ApplyPollFilters();
     }
 
     /// <summary>
@@ -113,6 +187,17 @@ public partial class PollTabPage : Page
         if ((sender as Button)?.DataContext is Poll poll)
         {
             NavigationService?.Navigate(new AddPollPage(poll));
+        }
+    }
+
+    /// <summary>
+    /// Переход к конструктору вопросов и вариантов ответа выбранного опроса
+    /// </summary>
+    private void ButtonQuestions_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.DataContext is Poll poll)
+        {
+            NavigationService?.Navigate(new PollQuestionsPage(poll));
         }
     }
 }

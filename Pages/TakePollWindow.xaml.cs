@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Microsoft.EntityFrameworkCore;
 using UP01_Korzh_Polls.Models;
 
@@ -15,7 +16,7 @@ public partial class TakePollWindow : Window
 {
     private readonly int _pollId;
     private readonly int _userId;
-    private readonly List<(Question Question, List<RadioButton> Radios, TextBox? CustomText)> _questionBindings = new();
+    private readonly List<(Question Question, List<ToggleButton> Toggles, TextBox? CustomText)> _questionBindings = new();
 
     public bool IsVoteSaved { get; private set; }
 
@@ -37,8 +38,8 @@ public partial class TakePollWindow : Window
         {
             using var db = new PollsDbContext();
             var poll = db.Polls
-                .Include(p => p.Questions)
-                .ThenInclude(q => q.QuestionOptions)
+                .Include(p => p.Questions).ThenInclude(q => q.QuestionType)
+                .Include(p => p.Questions).ThenInclude(q => q.QuestionOptions)
                 .FirstOrDefault(p => p.Id == _pollId);
 
             if (poll == null)
@@ -118,30 +119,39 @@ public partial class TakePollWindow : Window
                     Foreground = (System.Windows.Media.Brush)FindResource("TextColor")
                 });
 
-                var radioList = new List<RadioButton>();
+                var toggleList = new List<ToggleButton>();
                 string groupName = $"Question_{q.Id}";
+                bool isMultiple = q.QuestionType?.AllowsMultiple == true;
 
-                var options = q.QuestionOptions.ToList();
+                var options = q.QuestionOptions.OrderBy(o => o.OrderNumber).ToList();
                 if (options.Any())
                 {
                     foreach (var opt in options)
                     {
-                        var rb = new RadioButton
-                        {
-                            Content = opt.Text,
-                            GroupName = groupName,
-                            Tag = opt.Id,
-                            Margin = new Thickness(5, 4, 0, 4),
-                            FontSize = 13,
-                            Foreground = (System.Windows.Media.Brush)FindResource("TextColor")
-                        };
+                        ToggleButton btn = isMultiple
+                            ? new CheckBox
+                            {
+                                Content = opt.OptionText,
+                                Tag = opt.Id,
+                                Margin = new Thickness(5, 4, 0, 4),
+                                FontSize = 13,
+                                Foreground = (System.Windows.Media.Brush)FindResource("TextColor")
+                            }
+                            : new RadioButton
+                            {
+                                Content = opt.OptionText,
+                                GroupName = groupName,
+                                Tag = opt.Id,
+                                Margin = new Thickness(5, 4, 0, 4),
+                                FontSize = 13,
+                                IsChecked = toggleList.Count == 0,
+                                Foreground = (System.Windows.Media.Brush)FindResource("TextColor")
+                            };
 
-                        if (radioList.Count == 0) rb.IsChecked = true; // первый по умолчанию
-
-                        radioList.Add(rb);
-                        stack.Children.Add(rb);
+                        toggleList.Add(btn);
+                        stack.Children.Add(btn);
                     }
-                    _questionBindings.Add((q, radioList, null));
+                    _questionBindings.Add((q, toggleList, null));
                 }
                 else
                 {
@@ -153,7 +163,7 @@ public partial class TakePollWindow : Window
                         Padding = new Thickness(6, 4, 6, 4)
                     };
                     stack.Children.Add(tb);
-                    _questionBindings.Add((q, radioList, tb));
+                    _questionBindings.Add((q, toggleList, tb));
                 }
 
                 card.Child = stack;
@@ -180,7 +190,8 @@ public partial class TakePollWindow : Window
             {
                 PollId = _pollId,
                 UserId = _userId,
-                CreatedAt = DateTime.Now
+                StartedAt = DateTime.Now,
+                SubmittedAt = DateTime.Now
             };
 
             db.Responses.Add(response);
@@ -189,34 +200,38 @@ public partial class TakePollWindow : Window
             // Сохраняем ответы на каждый вопрос (Answer)
             foreach (var item in _questionBindings)
             {
-                int? selectedOptionId = null;
-                string? textAnswer = null;
-
-                if (item.Radios.Any())
+                if (item.Toggles.Any())
                 {
-                    var selectedRb = item.Radios.FirstOrDefault(r => r.IsChecked == true);
-                    if (selectedRb?.Tag is int optId)
+                    foreach (var toggle in item.Toggles.Where(t => t.IsChecked == true))
                     {
-                        selectedOptionId = optId;
+                        if (toggle.Tag is int optId)
+                        {
+                            db.Answers.Add(new Answer
+                            {
+                                ResponseId = response.Id,
+                                QuestionId = item.Question.Id,
+                                OptionId = optId
+                            });
+                        }
                     }
                 }
                 else if (item.CustomText != null)
                 {
-                    textAnswer = item.CustomText.Text.Trim();
+                    var txt = item.CustomText.Text.Trim();
+                    if (!string.IsNullOrWhiteSpace(txt))
+                    {
+                        db.Answers.Add(new Answer
+                        {
+                            ResponseId = response.Id,
+                            QuestionId = item.Question.Id,
+                            TextAnswer = txt
+                        });
+                    }
                 }
-
-                var answer = new Answer
-                {
-                    ResponseId = response.Id,
-                    QuestionId = item.Question.Id,
-                    OptionId = selectedOptionId,
-                    TextAnswer = textAnswer
-                };
-
-                db.Answers.Add(answer);
             }
 
             db.SaveChanges();
+            SecurityHelper.LogSecurityEvent(_userId, "ПРОХОЖДЕНИЕ_ОПРОСА", "response", response.Id, $"Пользователь проголосовал в опросе ID={_pollId}");
 
             IsVoteSaved = true;
             MessageBox.Show("Ваши ответы успешно сохранены и учтены в статистике!", "Успешно", MessageBoxButton.OK, MessageBoxImage.Information);

@@ -29,6 +29,7 @@ public partial class AddPollPage : Page
             using var db = new PollsDbContext();
             CBUser.ItemsSource = db.UserAccounts.AsNoTracking().ToList();
             CBCategory.ItemsSource = db.Categories.AsNoTracking().ToList();
+            CBStatus.ItemsSource = db.PollStatuses.AsNoTracking().OrderBy(s => s.Id).Select(s => s.StatusName).ToList();
         }
         catch (Exception ex)
         {
@@ -39,12 +40,12 @@ public partial class AddPollPage : Page
         {
             _currentPoll = selectedPoll;
             HeaderTextBlock.Text = "РЕДАКТИРОВАНИЕ ОПРОСА";
-            CBStatus.Text = _currentPoll.Status;
+            CBStatus.SelectedItem = _currentPoll.Status;
         }
         else
         {
             _currentPoll.CreatedAt = DateTime.Now;
-            _currentPoll.Status = "Активен";
+            CBStatus.SelectedItem = "Активен";
         }
 
         DataContext = _currentPoll;
@@ -81,9 +82,46 @@ public partial class AddPollPage : Page
         {
             using var db = new PollsDbContext();
 
-            _currentPoll.UserId = (int)CBUser.SelectedValue;
-            _currentPoll.CategoryId = (int)CBCategory.SelectedValue;
-            _currentPoll.Status = ((ComboBoxItem)CBStatus.SelectedItem)?.Content?.ToString() ?? "Активен";
+            _currentPoll.UserId = CBUser.SelectedValue is int uid ? uid : 1;
+            _currentPoll.CategoryId = CBCategory.SelectedValue is int cid ? cid : 1;
+            string statusName = CBStatus.SelectedItem?.ToString() ?? "Активен";
+            if (statusName == "Активен")
+            {
+                if (_currentPoll.Id == 0)
+                {
+                    MessageBox.Show(
+                        "Нельзя сразу сделать активным новый опрос без вопросов.\nСохраните его со статусом «Черновик», добавьте вопросы (кнопка «Вопросы») и затем переведите в статус «Активен».",
+                        "Проверка полноты опроса", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                var pollQuestions = db.Questions
+                    .Include(q => q.QuestionType)
+                    .Include(q => q.QuestionOptions)
+                    .Where(q => q.PollId == _currentPoll.Id)
+                    .AsNoTracking()
+                    .ToList();
+
+                if (pollQuestions.Count == 0)
+                {
+                    MessageBox.Show(
+                        "Нельзя активировать опрос без единого вопроса! Добавьте вопросы через кнопку «Вопросы» или сохраните как «Черновик».",
+                        "Проверка полноты опроса", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                var incomplete = pollQuestions.FirstOrDefault(q => q.QuestionType.RequiresOptions && q.QuestionOptions.Count < 2);
+                if (incomplete != null)
+                {
+                    MessageBox.Show(
+                        $"Вопрос «{incomplete.QuestionText}» требует выбора вариантов, но содержит менее 2 вариантов ответа.\nДобавьте варианты ответа в конструкторе вопросов или выберите тип «Текстовый ответ».",
+                        "Проверка полноты опроса", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+
+            int statusId = db.PollStatuses.FirstOrDefault(s => s.StatusName == statusName)?.Id ?? 2;
+            _currentPoll.StatusId = statusId;
             _currentPoll.IsAnonymous = ChbAnonymous.IsChecked == true;
 
             if (_currentPoll.Id == 0)
@@ -100,7 +138,7 @@ public partial class AddPollPage : Page
                     existing.Description = _currentPoll.Description;
                     existing.UserId = _currentPoll.UserId;
                     existing.CategoryId = _currentPoll.CategoryId;
-                    existing.Status = _currentPoll.Status;
+                    existing.StatusId = statusId;
                     existing.IsAnonymous = _currentPoll.IsAnonymous;
                 }
             }

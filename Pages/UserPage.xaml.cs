@@ -14,6 +14,7 @@ namespace UP01_Korzh_Polls.Pages;
 public partial class UserPage : Page
 {
     private UserAccount? _loggedInUser;
+    private List<Poll> _activePolls = new();
 
     /// <summary>
     /// Конструктор по умолчанию страницы пользователя: загрузка каталога пользователей и опросов
@@ -42,17 +43,50 @@ public partial class UserPage : Page
         try
         {
             using var db = new PollsDbContext();
-            DataGridPollsForUser.ItemsSource = db.Polls
+            _activePolls = db.Polls
                 .Include(p => p.User)
                 .Include(p => p.Category)
-                .Where(p => p.Status == "Активен")
+                .Include(p => p.StatusNavigation)
+                .Where(p => p.StatusNavigation.StatusName == "Активен")
+                .OrderByDescending(p => p.CreatedAt)
                 .AsNoTracking()
                 .ToList();
+
+            var cats = new List<string> { "Все категории" };
+            cats.AddRange(db.Categories.AsNoTracking().OrderBy(c => c.CategoryName).Select(c => c.CategoryName));
+            CbUserPollCategory.ItemsSource = cats;
+            CbUserPollCategory.SelectedIndex = 0;
+
+            ApplyUserPollFilters();
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Ошибка при загрузке опросов: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void ApplyUserPollFilters()
+    {
+        if (!IsInitialized) return;
+
+        IEnumerable<Poll> query = _activePolls;
+        string search = TbUserPollSearch.Text?.Trim().ToLower() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(p => p.Title.ToLower().Contains(search));
+        }
+
+        if (CbUserPollCategory.SelectedItem is string cat && cat != "Все категории")
+        {
+            query = query.Where(p => p.Category?.CategoryName == cat);
+        }
+
+        DataGridPollsForUser.ItemsSource = query.ToList();
+    }
+
+    private void UserPollFilter_Changed(object sender, EventArgs e)
+    {
+        ApplyUserPollFilters();
     }
 
     /// <summary>
@@ -163,7 +197,11 @@ public partial class UserPage : Page
         try
         {
             using var db = new PollsDbContext();
-            List<UserAccount> currentUsers = db.UserAccounts.AsNoTracking().ToList();
+            List<UserAccount> currentUsers = db.UserAccounts
+                .Include(u => u.RoleNavigation)
+                .Include(u => u.Group)
+                .AsNoTracking()
+                .ToList();
 
             if (!string.IsNullOrWhiteSpace(fioFilterTextBox.Text))
             {

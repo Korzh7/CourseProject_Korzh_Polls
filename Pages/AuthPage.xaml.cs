@@ -67,11 +67,14 @@ public partial class AuthPage : Page
         {
             using var db = new PollsDbContext();
             var user = db.UserAccounts
+                .Include(u => u.RoleNavigation)
+                .Include(u => u.Group)
                 .AsNoTracking()
                 .FirstOrDefault(u => (u.Login.ToLower() == inputLogin.ToLower() || (u.Email != null && u.Email.ToLower() == inputLogin.ToLower())) && u.PasswordHash == hashedPassword);
 
             if (user == null)
             {
+                SecurityHelper.LogSecurityEvent(null, "НЕУДАЧНЫЙ_ВХОД", "user_account", null, $"Неудачная попытка входа для логина: {inputLogin}");
                 MessageBox.Show("Пользователь с такими данными не найден!", "Ошибка входа", MessageBoxButton.OK, MessageBoxImage.Error);
                 failedAttempts++;
 
@@ -85,12 +88,14 @@ public partial class AuthPage : Page
             else
             {
                 currentUser = user;
+                SecurityHelper.LogSecurityEvent(user.Id, "УСПЕШНЫЙ_ВХОД", "user_account", user.Id, $"Вход пользователя {user.Login} ({user.Role})");
                 MessageBox.Show($"Добро пожаловать, {user.FullName}!", "Успешная авторизация", MessageBoxButton.OK, MessageBoxImage.Information);
                 failedAttempts = 0;
 
                 switch (user.Role)
                 {
                     case "Admin":
+                    case "Moderator":
                         NavigationService?.Navigate(new AdminPage(user));
                         break;
                     case "User":

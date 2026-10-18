@@ -27,6 +27,23 @@ public partial class AdminPage : Page
     public AdminPage(UserAccount admin) : this()
     {
         _adminUser = admin;
+        if (string.Equals(admin.Role, "Moderator", StringComparison.OrdinalIgnoreCase))
+        {
+            Title = "Панель модератора";
+            TxtAdminTitle.Text = "ПАНЕЛЬ МОДЕРАТОРА";
+            TxtAdminSubtitle.Text = "Управление опросами, категориями и аналитикой платформы";
+            BtnTab1.Visibility = Visibility.Collapsed;
+            BtnSecurity.Visibility = Visibility.Collapsed;
+
+            // Симметричная раскладка для 3 кнопок модератора: 2 сверху + 1 на всю ширину снизу
+            Grid.SetRow(BtnTab2, 0);
+            Grid.SetColumn(BtnTab2, 0);
+            Grid.SetRow(BtnTab3, 0);
+            Grid.SetColumn(BtnTab3, 1);
+            Grid.SetRow(BtnTab4, 1);
+            Grid.SetColumn(BtnTab4, 0);
+            Grid.SetColumnSpan(BtnTab4, 2);
+        }
     }
 
     /// <summary>
@@ -77,5 +94,13 @@ public partial class AdminPage : Page
     private void BtnUserView_Click(object sender, RoutedEventArgs e)
     {
         NavigationService?.Navigate(new UserPage(_adminUser ?? new UserAccount()));
+    }
+
+    /// <summary>
+    /// Переход к разделу отчетов за период, аудита безопасности и администрирования БД
+    /// </summary>
+    private void BtnSecurity_Click(object sender, RoutedEventArgs e)
+    {
+        NavigationService?.Navigate(new AdminSecurityPage(_adminUser));
     }
 }

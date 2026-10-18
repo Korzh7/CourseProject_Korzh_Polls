@@ -1,8 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace UP01_Korzh_Polls.Models;
 
+/// <summary>
+/// Сессия прохождения опроса пользователем
+/// </summary>
 public partial class Response
 {
     public int Id { get; set; }
@@ -11,11 +15,20 @@ public partial class Response
 
     public int UserId { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime StartedAt { get; set; }
+
+    public DateTime SubmittedAt { get; set; }
 
     public virtual ICollection<Answer> Answers { get; set; } = new List<Answer>();
 
     public virtual Poll Poll { get; set; } = null!;
 
     public virtual UserAccount User { get; set; } = null!;
+
+    [NotMapped]
+    public DateTime CreatedAt
+    {
+        get => SubmittedAt;
+        set => SubmittedAt = value;
+    }
 }

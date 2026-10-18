@@ -78,6 +78,13 @@ public partial class RegPage : Page
             return;
         }
 
+        string? fieldError = SecurityHelper.ValidateUserFields(txtbxFIO.Text, txtbxEmail.Text, txtbxPhone.Text);
+        if (fieldError != null)
+        {
+            MessageBox.Show(fieldError, "Ошибка валидации", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         try
         {
             using var db = new PollsDbContext();
@@ -136,6 +143,7 @@ public partial class RegPage : Page
             string trimmedPassword = passBxFrst.Password.Trim();
 
             string selectedRole = ((ComboBoxItem)comboBxRole.SelectedItem)?.Content?.ToString() ?? "User";
+            int roleId = db.Roles.FirstOrDefault(r => r.RoleName == selectedRole)?.Id ?? 3;
             string hashedPassword = SecurityHelper.GetHash(trimmedPassword);
 
             var newUser = new UserAccount
@@ -144,9 +152,11 @@ public partial class RegPage : Page
                 FullName = trimmedFio,
                 Email = string.IsNullOrWhiteSpace(txtbxEmail.Text) ? null : txtbxEmail.Text.Trim(),
                 Phone = string.IsNullOrWhiteSpace(txtbxPhone.Text) ? null : txtbxPhone.Text.Trim(),
-                Role = selectedRole,
+                RoleId = roleId,
                 PasswordHash = hashedPassword,
-                Photo = "/res/app_logo.png"
+                Photo = "/res/app_logo.png",
+                IsActive = true,
+                CreatedAt = DateTime.Now
             };
 
             db.UserAccounts.Add(newUser);

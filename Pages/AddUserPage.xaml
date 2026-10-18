@@ -51,6 +51,7 @@
                     <Label Content="Роль:*" Grid.Column="0"/>
                     <ComboBox x:Name="cmbRole" Grid.Column="1" ToolTip="Выберите роль пользователя">
                         <ComboBoxItem Content="User"/>
+                        <ComboBoxItem Content="Moderator"/>
                         <ComboBoxItem Content="Admin"/>
                     </ComboBox>
                 </Grid>
